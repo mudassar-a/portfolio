@@ -97,3 +97,9 @@ h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.18;letter-spacing:-.035em}a{color:var
 .side-menu a.active{color:var(--green);background:#e8efea;border-left-color:var(--green);font-weight:650}
 .nav-links a.active{color:var(--green);font-weight:650}
 @media(prefers-reduced-motion:reduce){.side-menu a{transition:none}}
+.cursor-orbit{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden;opacity:0;transition:opacity .35s ease}
+.cursor-orbit.visible{opacity:1}
+.cursor-orbit span{position:fixed;top:0;left:0;border-radius:50%;will-change:transform;pointer-events:none}
+.cursor-orbit span:first-child{width:4px;height:4px;margin:-2px 0 0 -2px;background:var(--green);opacity:.44}
+.cursor-orbit span:last-child{width:3px;height:3px;margin:-1.5px 0 0 -1.5px;background:#4c8a73;opacity:.32}
+@media(pointer:coarse),(prefers-reduced-motion:reduce){.cursor-orbit{display:none}}

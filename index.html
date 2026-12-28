@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="Physics researcher working in nuclear structure, computational astrophysics, and scientific machine learning. Seeking PhD positions.">
   <meta name="twitter:image" content="https://mudassar.tech/assets/img/portfolio-share.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=20261228">
+  <link rel="stylesheet" href="styles.css?v=20261228b">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -64,6 +64,7 @@
 <body class="sidebar-layout">
   <a class="skip-link" href="#main-content">Skip to content</a>
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
+  <div class="cursor-orbit" aria-hidden="true"><span></span><span></span></div>
   <header class="site-header">
     <nav class="nav wrap" aria-label="Main navigation">
       <a class="brand" href="#about" aria-label="Mudassar Ahmed home"><span class="monogram" aria-hidden="true">MA</span><span>Mudassar Ahmed</span></a>
@@ -294,6 +295,112 @@
   window.addEventListener('scroll', scheduleScrollUI, {passive: true});
   window.addEventListener('resize', scheduleScrollUI, {passive: true});
   window.addEventListener('hashchange', scheduleScrollUI);
+
+  if (window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const orbit = document.querySelector('.cursor-orbit');
+    const dots = orbit ? orbit.querySelectorAll('span') : [];
+    if (orbit && dots.length === 2) {
+      let tx = 0, ty = 0, cx = 0, cy = 0, hasPos = false;
+      let rafId = 0, idleTimer = 0, stopTimer = 0, isVisible = false;
+      let overInteractive = false, selecting = false;
+      const startTime = performance.now();
+      const cos1 = Math.cos(-0.38), sin1 = Math.sin(-0.38);
+      const cos2 = Math.cos(0.32), sin2 = Math.sin(0.32);
+
+      const hasSelection = () => {
+        const sel = window.getSelection();
+        return Boolean(sel && !sel.isCollapsed && String(sel).length > 0);
+      };
+
+      const renderOrbit = now => {
+        cx += (tx - cx) * 0.14;
+        cy += (ty - cy) * 0.14;
+        const t = (now - startTime) * 0.001;
+
+        const a1 = t * 1.7;
+        const x1 = 16 * Math.cos(a1), y1 = 11 * Math.sin(a1);
+        const rx1 = cx + x1 * cos1 - y1 * sin1;
+        const ry1 = cy + x1 * sin1 + y1 * cos1;
+        dots[0].style.transform = 'translate3d(' + rx1.toFixed(2) + 'px,' + ry1.toFixed(2) + 'px,0)';
+
+        const a2 = -t * 0.95 + 2.1;
+        const x2 = 26 * Math.cos(a2), y2 = 17 * Math.sin(a2);
+        const rx2 = cx + x2 * cos2 - y2 * sin2;
+        const ry2 = cy + x2 * sin2 + y2 * cos2;
+        dots[1].style.transform = 'translate3d(' + rx2.toFixed(2) + 'px,' + ry2.toFixed(2) + 'px,0)';
+
+        rafId = requestAnimationFrame(renderOrbit);
+      };
+
+      const hideOrbit = () => {
+        if (!isVisible) return;
+        isVisible = false;
+        orbit.classList.remove('visible');
+        clearTimeout(stopTimer);
+        stopTimer = setTimeout(() => {
+          if (!isVisible && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        }, 400);
+      };
+
+      const showOrbit = () => {
+        if (overInteractive || selecting || hasSelection()) {
+          hideOrbit();
+          return;
+        }
+        clearTimeout(stopTimer);
+        if (!isVisible) {
+          isVisible = true;
+          orbit.classList.add('visible');
+        }
+        if (!rafId) rafId = requestAnimationFrame(renderOrbit);
+      };
+
+      const isInteractiveTarget = target =>
+        Boolean(target && target.closest && target.closest('a, button, input, textarea, select, [role="button"]'));
+
+      document.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse') return;
+        tx = e.clientX;
+        ty = e.clientY;
+        if (!hasPos) {
+          cx = tx;
+          cy = ty;
+          hasPos = true;
+        }
+        overInteractive = isInteractiveTarget(e.target);
+        if (e.buttons > 0) selecting = true;
+        clearTimeout(idleTimer);
+        if (overInteractive || selecting || hasSelection()) {
+          hideOrbit();
+          return;
+        }
+        showOrbit();
+        idleTimer = setTimeout(hideOrbit, 1200);
+      }, {passive: true});
+
+      document.addEventListener('pointerdown', e => {
+        if (e.pointerType !== 'mouse') return;
+        selecting = true;
+        hideOrbit();
+      }, {passive: true});
+
+      document.addEventListener('pointerup', e => {
+        if (e.pointerType !== 'mouse') return;
+        selecting = false;
+        if (hasSelection()) hideOrbit();
+      }, {passive: true});
+
+      document.addEventListener('selectionchange', () => {
+        if (hasSelection()) hideOrbit();
+      });
+
+      document.addEventListener('mouseleave', hideOrbit);
+      window.addEventListener('blur', hideOrbit);
+    }
+  }
   </script>
 </body>
 </html>
