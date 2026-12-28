@@ -25,7 +25,7 @@
   <meta name="twitter:description" content="Physics researcher working in nuclear structure, computational astrophysics, and scientific machine learning. Seeking PhD positions.">
   <meta name="twitter:image" content="https://mudassar.tech/assets/img/portfolio-share.png">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
-  <link rel="stylesheet" href="styles.css?v=20261227">
+  <link rel="stylesheet" href="styles.css?v=20261228">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -63,6 +63,7 @@
 </head>
 <body class="sidebar-layout">
   <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
   <header class="site-header">
     <nav class="nav wrap" aria-label="Main navigation">
       <a class="brand" href="#about" aria-label="Mudassar Ahmed home"><span class="monogram" aria-hidden="true">MA</span><span>Mudassar Ahmed</span></a>
@@ -241,6 +242,58 @@
   button.addEventListener('click',()=>{const open=button.getAttribute('aria-expanded')==='true';button.setAttribute('aria-expanded',String(!open));menu.classList.toggle('open',!open)});
   menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&button.getAttribute('aria-expanded')==='true'){close();button.focus()}});
+
+  const progressBar = document.querySelector('#scroll-progress-bar');
+  const sideLinks = Array.from(document.querySelectorAll('.side-menu a[href^="#"]'));
+  const navLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'));
+  const sections = sideLinks.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
+  let activeId = null, ticking = false;
+
+  const setActive = id => {
+    if (id === activeId) return;
+    activeId = id;
+    const hash = '#' + id;
+    for (const group of [sideLinks, navLinks]) {
+      for (const a of group) {
+        const isCurrent = a.getAttribute('href') === hash;
+        a.classList.toggle('active', isCurrent);
+        if (isCurrent) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      }
+    }
+  };
+
+  const updateScrollUI = () => {
+    ticking = false;
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    if (progressBar) {
+      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      progressBar.style.transform = 'scaleX(' + ratio.toFixed(4) + ')';
+    }
+    if (!sections.length) return;
+    let current = sections[0].id;
+    if (maxScroll > 0 && window.scrollY >= maxScroll - 24) {
+      current = sections[sections.length - 1].id;
+    } else {
+      const triggerY = Math.min(180, window.innerHeight * 0.28);
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= triggerY) current = section.id;
+      }
+    }
+    setActive(current);
+  };
+
+  const scheduleScrollUI = () => {
+    if (!ticking) {
+      ticking = true;
+      requestAnimationFrame(updateScrollUI);
+    }
+  };
+
+  updateScrollUI();
+  window.addEventListener('scroll', scheduleScrollUI, {passive: true});
+  window.addEventListener('resize', scheduleScrollUI, {passive: true});
+  window.addEventListener('hashchange', scheduleScrollUI);
   </script>
 </body>
 </html>
